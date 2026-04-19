@@ -1,0 +1,9 @@
+# Git ignore
+.git/
+.workbuddy/
+*.pyc
+__pycache__/
+.DS_Store
+
+# 保留以下文件用于GitHub Pages
+!.gitkeep

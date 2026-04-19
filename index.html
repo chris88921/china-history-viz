@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中国历史可视化 - 从夏朝开始</title>
+    <script src="https://cdn.bootcss.com/echarts/5.4.3/echarts.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        .chart-container:hover {
+            transform: translateY(-5px);
+        }
+        .chart-title {
+            font-size: 1.5rem;
+            color: #2980b9;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+            display: flex;
+            align-items: center;
+        }
+        .chart-title i {
+            margin-right: 10px;
+            font-size: 1.2rem;
+        }
+        .chart {
+            width: 100%;
+            height: 400px;
+        }
+        .desc {
+            margin-top: 15px;
+            font-size: 0.95rem;
+            color: #666;
+            line-height: 1.5;
+        }
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            border-top: 1px solid #ddd;
+        }
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+        .legend-color {
+            width: 15px;
+            height: 15px;
+            border-radius: 3px;
+            margin-right: 5px;
+        }
+        
+        /* 控制面板样式 */
+        .control-panel {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e0e0e0;
+        }
+        .time-display {
+            background: #2c3e50;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 15px;
+            font-family: monospace;
+        }
+        .timeline-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .timeline-container label {
+            font-size: 1.2rem;
+            margin-bottom: 5px;
+        }
+        #historyTimeline {
+            width: 100%;
+            height: 20px;
+            -webkit-appearance: none;
+            background: linear-gradient(to right, #8b0000, #006400, #00008b, #4b0082, #ff8c00);
+            border-radius: 10px;
+            outline: none;
+            margin: 10px 0;
+        }
+        #historyTimeline::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: #fff;
+            border: 3px solid #2c3e50;
+            cursor: pointer;
+            box-shadow: 0 0 5px rgba(0,0,0,0.5);
+        }
+        #historyTimeline::-moz-range-thumb {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: #fff;
+            border: 3px solid #2c3e50;
+            cursor: pointer;
+            box-shadow: 0 0 5px rgba(0,0,0,0.5);
+        }
+        .timeline-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: #ccc;
+            margin-top: 5px;
+        }
+        #selectedYear {
+            color: #f1c40f;
+            font-weight: bold;
+            font-size: 1.3rem;
+        }
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 200px;
+        }
+        .filter-group label {
+            font-weight: bold;
+            color: #2c3e50;
+            white-space: nowrap;
+        }
+        .filter-group select,
+        .filter-group input[type="text"],
+        .filter-group input[type="number"] {
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            flex: 1;
+        }
+        .filter-group select[multiple] {
+            height: 80px;
+            width: 150px;
+        }
+        .filter-group button {
+            padding: 8px 16px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: background 0.3s ease;
+        }
+        .filter-group button:hover {
+            background: #2980b9;
+        }
+        .filter-group #resetBtn {
+            background: #e74c3c;
+        }
+        .filter-group #resetBtn:hover {
+            background: #c0392b;
+        }
+        .filter-group #applyRange {
+            background: #27ae60;
+        }
+        .filter-group #applyRange:hover {
+            background: #219653;
+        }
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            .chart {
+                height: 300px;
+            }
+            h1 {
+                font-size: 2rem;
+            }
+            /* 控制面板响应式 */
+            .control-panel {
+                padding: 15px;
+            }
+            .filters {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .filter-group {
+                flex-direction: column;
+                align-items: stretch;
+                min-width: unset;
+                margin-bottom: 10px;
+            }
+            .filter-group label {
+                margin-bottom: 5px;
+                text-align: left;
+            }
+            .filter-group select[multiple] {
+                width: 100%;
+                height: 60px;
+            }
+            .filter-group button {
+                width: 100%;
+                margin-top: 5px;
+            }
+            .time-display {
+                font-size: 1rem;
+                padding: 8px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>📜 中国历史可视化</h1>
+        <p class="subtitle">从夏朝至今的朝代更迭、人物关系、重大事件、经典著作与科技进步</p>
+        <p>本页面利用 ECharts 可视化库，动态展示中国历史的多维度数据。鼠标悬停可查看详细信息。</p>
+        
+        <!-- 交互控制面板 -->
+        <div class="control-panel">
+            <div class="time-display">
+                <div class="timeline-container">
+                    <label for="historyTimeline">历史时间线：<span id="selectedYear">-2070</span> 年（夏朝初期）</label>
+                    <input type="range" id="historyTimeline" min="-3000" max="2026" value="-2070" step="10">
+                    <div class="timeline-labels">
+                        <span>前3000年</span>
+                        <span>前1000年</span>
+                        <span>0年</span>
+                        <span>1000年</span>
+                        <span>2026年</span>
+                    </div>
+                </div>
+            </div>
+            <div class="filters">
+                <div class="filter-group">
+                    <label for="timeRange">时间范围：</label>
+                    <select id="timeRange">
+                        <option value="all">全部时间</option>
+                        <option value="ancient">远古至秦朝 (-2070~-206)</option>
+                        <option value="imperial">秦朝至唐朝 (-221~907)</option>
+                        <option value="middle">宋朝至明朝 (960~1644)</option>
+                        <option value="late">清朝至今 (1644~现在)</option>
+                        <option value="custom">自定义范围</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="categoryFilter">数据类型：</label>
+                    <select id="categoryFilter" multiple size="3">
+                        <option value="dynasties">朝代</option>
+                        <option value="figures">人物</option>
+                        <option value="events">事件</option>
+                        <option value="works">著作</option>
+                        <option value="technologies">科技</option>
+                        <option value="anecdotes">典故</option>
+                        <option value="quotes">名言</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="searchInput">搜索：</label>
+                    <input type="text" id="searchInput" placeholder="输入关键词搜索...">
+                    <button id="searchBtn">搜索</button>
+                    <button id="resetBtn">重置</button>
+                </div>
+                <div class="filter-group custom-range" style="display:none;">
+                    <label for="startYear">起始年份：</label>
+                    <input type="number" id="startYear" placeholder="-3000" min="-3000" max="2026">
+                    <label for="endYear">结束年份：</label>
+                    <input type="number" id="endYear" placeholder="2026" min="-3000" max="2026">
+                    <button id="applyRange">应用</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="chart-container">
+            <div class="chart-title">🏛️ 朝代时间轴</div>
+            <div id="dynastyTimeline" class="chart"></div>
+            <p class="desc">展示从夏朝到清朝的朝代起止时间，鼠标悬停查看朝代描述。</p>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-title">👑 历史人物关系图</div>
+            <div id="figureRelation" class="chart"></div>
+            <p class="desc">呈现重要历史人物及其所属朝代，连线表示同一朝代关系。</p>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-title">⚔️ 重大事件时间线</div>
+            <div id="eventTimeline" class="chart"></div>
+            <p class="desc">按时间顺序排列的重大历史事件，点击事件可查看详细描述。</p>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-title">📚 经典著作分布</div>
+            <div id="workPie" class="chart"></div>
+            <p class="desc">各朝代产生的经典著作比例，反映文化繁荣程度。</p>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-title">🔬 科技进步时间线</div>
+            <div id="techTimeline" class="chart"></div>
+            <p class="desc">展示中国古代重要科技发明的出现时间及其影响。</p>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-title">📊 朝代持续时间对比</div>
+            <div id="dynastyBar" class="chart"></div>
+            <p class="desc">条形图对比各朝代的存续年限，直观显示朝代长短。</p>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-title">📖 历史典故时间轴</div>
+            <div id="anecdoteTimeline" class="chart"></div>
+            <p class="desc">展示重要历史典故及其发生时间，鼠标悬停查看详情和出处。</p>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-title">💬 名人名言</div>
+            <div id="quoteList" class="chart" style="overflow-y: auto; max-height: 400px;"></div>
+            <p class="desc">精选历史名人名言，点击可查看详细释义。</p>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-title">👥 历史人物关系图（按50年时期）</div>
+            <div id="figureRelations" class="chart" style="overflow-y: auto; max-height: 400px;"></div>
+            <p class="desc">按50年时期展示重点历史人物、所属朝代及人物关系。</p>
+        </div>
+    </div>
+
+    <footer>
+        <p>数据来源：历史资料整理 | 可视化工具：ECharts | 制作时间：2025年</p>
+        <p>本页面仅为演示用途，历史数据可能存在简化或遗漏。</p>
+    </footer>
+
+    <script src="data.json"></script>
+    <script>
+        // 加载数据
+        let data = {
+            dynasties: [],
+            figures: [],
+            events: [],
+            works: [],
+            technologies: [],
+            anecdotes: [],
+            quotes: []
+        };
+
+        // 使用 fetch 加载 data.json
+        fetch('data.json')
+            .then(response => response.json())
+            .then(json => {
+                data = json;
+                initCharts();
+                initControlPanel();  // 初始化控制面板
+                showNotification('中国历史数据加载完成！');
+            })
+            .catch(err => {
+                console.error('加载数据失败:', err);
+                // 如果 fetch 失败，尝试直接使用全局变量（如果之前通过 script 标签引入）
+                if (typeof window.data !== 'undefined') {
+                    data = window.data;
+                    initCharts();
+                    initControlPanel();
+                }
+            });
+
+        function initCharts() {
+            renderDynastyTimeline();
+            renderFigureRelation();
+            renderEventTimeline();
+            renderWorkPie();
+            renderTechTimeline();
+            renderDynastyBar();
+            renderAnecdoteTimeline();
+            renderQuoteList();
+            renderFigureRelationsByPeriod();
+        }
+
+        // 1. 朝代时间轴
+        function renderDynastyTimeline() {
+            const chart = echarts.init(document.getElementById('dynastyTimeline'));
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        const p = params[0];
+                        return `${p.data.name}<br/>${p.data.start} 年 - ${p.data.end} 年<br/>${p.data.desc}`;
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'time',
+                    name: '时间（年）',
+                    axisLabel: {
+                        formatter: function(value) {
+                            return value < 0 ? Math.abs(value) + ' BC' : value + ' AD';
+                        }
+                    }
+                },
+                yAxis: {
+                    type: 'category',
+                    data: data.dynasties.map(d => d.name),
+                    inverse: true
+                },
+                series: [
+                    {
+                        type: 'line',
+                        symbol: 'circle',
+                        symbolSize: 10,
+                        lineStyle: {
+                            width: 3,
+                            color: '#3498db'
+                        },
+                        itemStyle: {
+                            color: '#2980b9'
+                        },
+                        data: data.dynasties.map(d => ({
+                            name: d.name,
+                            value: [d.start, d.name],
+                            start: d.start,
+                            end: d.end,
+                            desc: d.desc
+                        }))
+                    }
+                ]
+            };
+            chart.setOption(option);
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        // 2. 历史人物关系图
+        function renderFigureRelation() {
+            const chart = echarts.init(document.getElementById('figureRelation'));
+            const nodes = data.figures.map(f => ({
+                name: f.name,
+                category: f.dynasty,
+                symbolSize: 20,
+                draggable: true
+            }));
+            // 按朝代分组，创建连线
+            const links = [];
+            const dynastyMap = {};
+            data.figures.forEach((f, i) => {
+                if (!dynastyMap[f.dynasty]) dynastyMap[f.dynasty] = [];
+                dynastyMap[f.dynasty].push(i);
+            });
+            for (const dyn in dynastyMap) {
+                const indices = dynastyMap[dyn];
+                for (let i = 0; i < indices.length - 1; i++) {
+                    for (let j = i + 1; j < indices.length; j++) {
+                        links.push({
+                            source: indices[i],
+                            target: indices[j],
+                            lineStyle: {
+                                width: 1,
+                                color: '#ccc'
+                            }
+                        });
+                    }
+                }
+            }
+            const categories = [...new Set(data.figures.map(f => f.dynasty))];
+            const option = {
+                tooltip: {
+                    formatter: function(params) {
+                        if (params.dataType === 'node') {
+                            const f = data.figures.find(fig => fig.name === params.data.name);
+                            return `${f.name}<br/>朝代：${f.dynasty}<br/>${f.desc}`;
+                        }
+                        return '';
+                    }
+                },
+                legend: {
+                    data: categories,
+                    top: 'bottom'
+                },
+                series: [
+                    {
+                        type: 'graph',
+                        layout: 'force',
+                        nodes: nodes,
+                        links: links,
+                        categories: categories.map(c => ({ name: c })),
+                        roam: true,
+                        label: {
+                            show: true,
+                            position: 'right'
+                        },
+                        lineStyle: {
+                            color: 'source',
+                            curveness: 0.1
+                        },
+                        force: {
+                            repulsion: 200,
+                            edgeLength: 80
+                        },
+                        emphasis: {
+                            focus: 'adjacency',
+                            lineStyle: {
+                                width: 3
+                            }
+                        }
+                    }
+                ]
+            };
+            chart.setOption(option);
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        // 3. 重大事件时间线
+        function renderEventTimeline() {
+            const chart = echarts.init(document.getElementById('eventTimeline'));
+            const option = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function(params) {
+                        return `${params.data.name}<br/>年份：${params.data.year}<br/>朝代：${params.data.dynasty}<br/>${params.data.desc}`;
+                    }
+                },
+                xAxis: {
+                    type: 'time',
+                    name: '时间（年）'
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '事件'
+                },
+                series: [
+                    {
+                        type: 'scatter',
+                        symbol: 'diamond',
+                        symbolSize: 15,
+                        itemStyle: {
+                            color: '#e74c3c'
+                        },
+                        data: data.events.map(e => ({
+                            name: e.name,
+                            value: [e.year, 1],
+                            year: e.year,
+                            dynasty: e.dynasty,
+                            desc: e.desc
+                        }))
+                    }
+                ]
+            };
+            chart.setOption(option);
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        // 4. 经典著作分布
+        function renderWorkPie() {
+            const chart = echarts.init(document.getElementById('workPie'));
+            const dynastyCount = {};
+            data.works.forEach(w => {
+                dynastyCount[w.dynasty] = (dynastyCount[w.dynasty] || 0) + 1;
+            });
+            const pieData = Object.keys(dynastyCount).map(dyn => ({
+                name: dyn,
+                value: dynastyCount[dyn]
+            }));
+            const option = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{a} <br/>{b}: {c} 部 ({d}%)'
+                },
+                legend: {
+                    orient: 'vertical',
+                    left: 'left',
+                    top: 'center'
+                },
+                series: [
+                    {
+                        name: '著作数量',
+                        type: 'pie',
+                        radius: ['40%', '70%'],
+                        avoidLabelOverlap: false,
+                        itemStyle: {
+                            borderRadius: 10,
+                            borderColor: '#fff',
+                            borderWidth: 2
+                        },
+                        label: {
+                            show: true,
+                            formatter: '{b}: {c}'
+                        },
+                        data: pieData
+                    }
+                ]
+            };
+            chart.setOption(option);
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        // 5. 科技进步时间线
+        function renderTechTimeline() {
+            const chart = echarts.init(document.getElementById('techTimeline'));
+            const option = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function(params) {
+                        return `${params.data.name}<br/>朝代：${params.data.dynasty}<br/>${params.data.desc}`;
+                    }
+                },
+                xAxis: {
+                    type: 'category',
+                    data: data.technologies.map(t => t.name),
+                    axisLabel: {
+                        rotate: 45
+                    }
+                },
+                yAxis: {
+                    type: 'category',
+                    data: [...new Set(data.technologies.map(t => t.dynasty))].reverse()
+                },
+                series: [
+                    {
+                        type: 'scatter',
+                        symbol: 'roundRect',
+                        symbolSize: 20,
+                        itemStyle: {
+                            color: '#2ecc71'
+                        },
+                        data: data.technologies.map(t => ({
+                            name: t.name,
+                            value: [t.name, t.dynasty],
+                            dynasty: t.dynasty,
+                            desc: t.desc
+                        }))
+                    }
+                ]
+            };
+            chart.setOption(option);
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        // 6. 朝代持续时间对比
+        function renderDynastyBar() {
+            const chart = echarts.init(document.getElementById('dynastyBar'));
+            const barData = data.dynasties.map(d => ({
+                name: d.name,
+                value: d.end - d.start,
+                desc: d.desc
+            }));
+            barData.sort((a, b) => b.value - a.value);
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        const p = params[0];
+                        return `${p.data.name}<br/>持续时间：${p.data.value} 年<br/>${p.data.desc}`;
+                    }
+                },
+                xAxis: {
+                    type: 'category',
+                    data: barData.map(d => d.name),
+                    axisLabel: {
+                        rotate: 45
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '年数'
+                },
+                series: [
+                    {
+                        type: 'bar',
+                        data: barData,
+                        itemStyle: {
+                            color: function(params) {
+                                const colors = ['#f39c12', '#e67e22', '#d35400', '#c0392b', '#8e44ad', '#3498db', '#1abc9c'];
+                                return colors[params.dataIndex % colors.length];
+                            }
+                        },
+                        label: {
+                            show: true,
+                            position: 'top',
+                            formatter: '{c} 年'
+                        }
+                    }
+                ]
+            };
+            chart.setOption(option);
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        // 7. 历史典故时间轴
+        function renderAnecdoteTimeline() {
+            const chart = echarts.init(document.getElementById('anecdoteTimeline'));
+            const option = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function(params) {
+                        const a = data.anecdotes.find(an => an.name === params.data.name);
+                        return `${a.name}<br/>朝代：${a.dynasty}<br/>年份：${a.year}<br/>${a.desc}<br/>出处：${a.source}<br/>相关人物：${a.related_figures.join(', ')}`;
+                    }
+                },
+                xAxis: {
+                    type: 'time',
+                    name: '时间（年）',
+                    axisLabel: {
+                        formatter: function(value) {
+                            return value < 0 ? Math.abs(value) + ' BC' : value + ' AD';
+                        }
+                    }
+                },
+                yAxis: {
+                    type: 'category',
+                    data: [...new Set(data.anecdotes.map(a => a.dynasty))]
+                },
+                series: [
+                    {
+                        type: 'scatter',
+                        symbol: 'star',
+                        symbolSize: 15,
+                        itemStyle: {
+                            color: '#9b59b6'
+                        },
+                        data: data.anecdotes.map(a => ({
+                            name: a.name,
+                            value: [a.year, a.dynasty],
+                            year: a.year,
+                            dynasty: a.dynasty,
+                            desc: a.desc,
+                            source: a.source,
+                            related_figures: a.related_figures
+                        }))
+                    }
+                ]
+            };
+            chart.setOption(option);
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        // 8. 名人名言列表
+        function renderQuoteList() {
+            const container = document.getElementById('quoteList');
+            if (!container) return;
+
+            // 按朝代分组展示名言
+            const quotesByDynasty = {};
+            data.quotes.forEach(q => {
+                const dynasty = q.dynasty || '未知';
+                if (!quotesByDynasty[dynasty]) {
+                    quotesByDynasty[dynasty] = [];
+                }
+                quotesByDynasty[dynasty].push(q);
+            });
+
+            let html = '<div style="padding: 10px;">';
+            for (const [dynasty, quotes] of Object.entries(quotesByDynasty)) {
+                html += `<div style="margin-bottom: 15px;">
+                    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 8px 12px; border-radius: 8px; font-weight: bold; margin-bottom: 8px;">
+                        ${dynasty}（${quotes.length}条）
+                    </div>`;
+                quotes.forEach(q => {
+                    html += `<div style="border-left: 3px solid #667eea; padding: 8px 12px; margin-bottom: 6px; background: #f8f9fa; border-radius: 0 8px 8px 0;">
+                        <div style="font-size: 14px; color: #333; line-height: 1.6;">"${q.quote}"</div>
+                        <div style="font-size: 12px; color: #666; margin-top: 4px;">
+                            <span style="color: #e74c3c;">— ${q.author}</span>
+                            <span style="color: #7f8c8d;">《${q.work}》</span>
+                        </div>
+                        <div style="font-size: 11px; color: #999; margin-top: 3px;">释义：${q.meaning}</div>
+                    </div>`;
+                });
+                html += '</div>';
+            }
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // 9. 历史人物关系（按50年时期）
+        function renderFigureRelationsByPeriod() {
+            const container = document.getElementById('figureRelations');
+            if (!container) return;
+
+            // 按50年时期分组
+            const figuresByPeriod = {};
+            data.figures.forEach(f => {
+                const period = f.period_50y || '其他';
+                if (!figuresByPeriod[period]) {
+                    figuresByPeriod[period] = [];
+                }
+                figuresByPeriod[period].push(f);
+            });
+
+            // 排序时期
+            const sortedPeriods = Object.keys(figuresByPeriod).sort((a, b) => {
+                // 公元前排在前面
+                const aBC = a.includes('公元前');
+                const bBC = b.includes('公元前');
+                if (aBC && !bBC) return -1;
+                if (!aBC && bBC) return 1;
+                // 按年份排序
+                const aYear = parseInt(a.match(/(\d+)-/)?.[1] || '0');
+                const bYear = parseInt(b.match(/(\d+)-/)?.[1] || '0');
+                return aYear - bYear;
+            });
+
+            let html = '<div style="padding: 10px;">';
+            sortedPeriods.forEach((period, pIdx) => {
+                const figures = figuresByPeriod[period];
+                // 时期颜色
+                const colors = ['#3498db', '#e74c3c', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c', '#e67e22', '#34495e'];
+                const color = colors[pIdx % colors.length];
+
+                html += `<div style="margin-bottom: 18px;">
+                    <div style="background: linear-gradient(135deg, ${color} 0%, ${color}99 100%); color: white; padding: 10px 14px; border-radius: 10px; font-weight: bold; display: flex; justify-content: space-between; align-items: center;">
+                        <span>📅 ${period}</span>
+                        <span style="background: rgba(255,255,255,0.2); padding: 2px 10px; border-radius: 12px; font-size: 12px;">${figures.length}人</span>
+                    </div>`;
+
+                figures.forEach(f => {
+                    // 根据角色确定颜色标签
+                    const roleColors = {
+                        '君主': '#e74c3c',
+                        '思想家': '#9b59b6',
+                        '政治家': '#3498db',
+                        '军事家': '#e67e22',
+                        '改革家': '#f39c12',
+                        '史学家': '#1abc9c',
+                        '外交家': '#2ecc71',
+                        '发明家': '#00bcd4',
+                        '科学家': '#00bcd4',
+                        '医学家': '#e91e63',
+                        '诗人': '#ff9800',
+                        '文学家': '#ff5722',
+                        '书法家': '#795548',
+                        '航海家': '#03a9f4',
+                        '革命家': '#f44336'
+                    };
+                    const roleColor = roleColors[f.role] || '#95a5a6';
+
+                    html += `<div style="background: #f8f9fa; border-radius: 10px; padding: 12px; margin-top: 8px; border-left: 4px solid ${color};">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 16px; font-weight: bold; color: #2c3e50;">${f.name}</span>
+                                <span style="background: ${roleColor}; color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px;">${f.role || '历史人物'}</span>
+                            </div>
+                            <span style="background: #ecf0f1; color: #7f8c8d; padding: 3px 10px; border-radius: 8px; font-size: 11px;">${f.dynasty}</span>
+                        </div>
+                        <div style="font-size: 12px; color: #555; margin-bottom: 5px;">${f.desc || ''}</div>
+                        <div style="font-size: 11px; color: #999;">
+                            <span style="color: #e74c3c;">★ 生平：</span>${f.birth || '?'}${f.death ? ' - ' + f.death : ''}年
+                        </div>`;
+
+                    // 关系展示
+                    const relations = f.related_figures || [];
+                    if (relations.length > 0) {
+                        html += `<div style="font-size: 11px; color: #666; margin-top: 5px;">
+                            <span style="color: #3498db;">🔗 关系：</span>`;
+                        relations.forEach((rel, idx) => {
+                            if (idx > 0) html += '、';
+                            html += `<span style="background: #e8f4f8; padding: 1px 6px; border-radius: 4px;">${rel}</span>`;
+                        });
+                        html += '</div>';
+                    }
+
+                    html += '</div>';
+                });
+                html += '</div>';
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // 根据年份确定对应的朝代
+        function getDynastyByYear(year) {
+            const yearNum = parseInt(year);
+            for (const dynasty of data.dynasties) {
+                if (yearNum >= dynasty.start && yearNum <= dynasty.end) {
+                    return dynasty;
+                }
+            }
+            // 如果不在任何朝代内，返回最近的朝代
+            let closestDynasty = null;
+            let minDiff = Infinity;
+            for (const dynasty of data.dynasties) {
+                const diffStart = Math.abs(dynasty.start - yearNum);
+                const diffEnd = Math.abs(dynasty.end - yearNum);
+                const diff = Math.min(diffStart, diffEnd);
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    closestDynasty = dynasty;
+                }
+            }
+            return closestDynasty;
+        }
+        
+        // 9. 控制面板交互功能
+        function initControlPanel() {
+            // 历史时间线滑块交互
+            const timelineSlider = document.getElementById('historyTimeline');
+            const selectedYearSpan = document.getElementById('selectedYear');
+            
+            // 根据年份确定对应的朝代和描述（使用外部函数 getDynastyByYear）
+            
+            // 更新年份显示
+            function updateYearDisplay(year) {
+                selectedYearSpan.textContent = year;
+                const dynasty = getDynastyByYear(year);
+                let labelText = `历史时间线：${year} 年`;
+                if (dynasty) {
+                    labelText += `（${dynasty.name}）`;
+                }
+                document.querySelector('.timeline-container label').innerHTML = 
+                    `历史时间线：<span id="selectedYear">${year}</span> 年${dynasty ? `（${dynasty.name}）` : ''}`;
+                
+                // 更新图表高亮
+                highlightChartsByYear(year);
+            }
+            
+            // 滑块输入事件
+            timelineSlider.addEventListener('input', function() {
+                updateYearDisplay(this.value);
+            });
+            
+            // 初始化年份显示
+            updateYearDisplay(timelineSlider.value);
+            
+            // 时间范围选择器事件
+            const timeRangeSelect = document.getElementById('timeRange');
+            const customRangeDiv = document.querySelector('.custom-range');
+            
+            timeRangeSelect.addEventListener('change', function() {
+                if (this.value === 'custom') {
+                    customRangeDiv.style.display = 'flex';
+                } else {
+                    customRangeDiv.style.display = 'none';
+                    applyFilters();
+                }
+            });
+            
+            // 应用自定义时间范围
+            document.getElementById('applyRange').addEventListener('click', function() {
+                const startYear = parseInt(document.getElementById('startYear').value) || -3000;
+                const endYear = parseInt(document.getElementById('endYear').value) || 2026;
+                if (startYear > endYear) {
+                    alert('起始年份不能大于结束年份');
+                    return;
+                }
+                applyFilters();
+            });
+            
+            // 搜索功能
+            document.getElementById('searchBtn').addEventListener('click', performSearch);
+            document.getElementById('searchInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') performSearch();
+            });
+            
+            // 重置功能
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                // 重置所有筛选器
+                document.getElementById('timeRange').value = 'all';
+                document.getElementById('categoryFilter').selectedIndex = -1;
+                document.getElementById('searchInput').value = '';
+                document.querySelector('.custom-range').style.display = 'none';
+                document.getElementById('startYear').value = '';
+                document.getElementById('endYear').value = '';
+                
+                // 重新渲染所有图表（使用完整数据）
+                initCharts();
+                
+                // 显示提示
+                showNotification('已重置所有筛选条件');
+            });
+            
+            // 分类筛选器变化事件
+            document.getElementById('categoryFilter').addEventListener('change', applyFilters);
+            
+            // 显示通知
+            function showNotification(message) {
+                // 创建临时通知元素
+                const notification = document.createElement('div');
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background: #27ae60;
+                    color: white;
+                    padding: 12px 20px;
+                    border-radius: 8px;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+                    z-index: 1000;
+                    animation: fadeInOut 3s ease;
+                `;
+                notification.textContent = message;
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.style.animation = 'fadeOut 0.5s ease forwards';
+                    setTimeout(() => notification.remove(), 500);
+                }, 2500);
+            }
+            
+            // 添加CSS动画
+            if (!document.querySelector('#notification-styles')) {
+                const style = document.createElement('style');
+                style.id = 'notification-styles';
+                style.textContent = `
+                    @keyframes fadeInOut {
+                        0% { opacity: 0; transform: translateX(100px); }
+                        15% { opacity: 1; transform: translateX(0); }
+                        85% { opacity: 1; transform: translateX(0); }
+                        100% { opacity: 0; transform: translateX(100px); }
+                    }
+                    @keyframes fadeOut {
+                        from { opacity: 1; }
+                        to { opacity: 0; }
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+        }
+        
+        // 根据年份高亮图表数据
+        function highlightChartsByYear(year) {
+            const yearNum = parseInt(year);
+            
+            // 1. 高亮朝代时间轴
+            const dynastyChart = echarts.getInstanceByDom(document.getElementById('dynastyTimeline'));
+            if (dynastyChart) {
+                const option = dynastyChart.getOption();
+                // 找到包含该年份的朝代
+                const highlightedSeries = option.series[0].data.map((item, index) => {
+                    const isInRange = yearNum >= item.start && yearNum <= item.end;
+                    return {
+                        ...item,
+                        itemStyle: {
+                            color: isInRange ? '#ff0000' : '#2980b9',
+                            borderColor: isInRange ? '#ff0000' : '#2980b9',
+                            borderWidth: isInRange ? 3 : 1
+                        },
+                        symbolSize: isInRange ? 15 : 10
+                    };
+                });
+                option.series[0].data = highlightedSeries;
+                dynastyChart.setOption(option);
+            }
+            
+            // 2. 高亮事件时间线
+            const eventChart = echarts.getInstanceByDom(document.getElementById('eventTimeline'));
+            if (eventChart) {
+                const option = eventChart.getOption();
+                const highlightedData = option.series[0].data.map(item => {
+                    const isClose = Math.abs(item.year - yearNum) <= 50; // 50年范围内视为接近
+                    return {
+                        ...item,
+                        itemStyle: {
+                            color: isClose ? '#ff6600' : '#e74c3c'
+                        },
+                        symbolSize: isClose ? 20 : 15
+                    };
+                });
+                option.series[0].data = highlightedData;
+                eventChart.setOption(option);
+            }
+            
+            // 3. 高亮典故时间轴
+            const anecdoteChart = echarts.getInstanceByDom(document.getElementById('anecdoteTimeline'));
+            if (anecdoteChart) {
+                const option = anecdoteChart.getOption();
+                const highlightedData = option.series[0].data.map(item => {
+                    const isClose = Math.abs(item.year - yearNum) <= 50;
+                    return {
+                        ...item,
+                        itemStyle: {
+                            color: isClose ? '#cc00ff' : '#9b59b6'
+                        },
+                        symbolSize: isClose ? 20 : 15
+                    };
+                });
+                option.series[0].data = highlightedData;
+                anecdoteChart.setOption(option);
+            }
+            
+            // 显示提示信息
+            const dynasty = getDynastyByYear(yearNum);
+            if (dynasty) {
+                showNotification(`已高亮显示 ${yearNum} 年（${dynasty.name}）的相关历史数据`);
+            } else {
+                showNotification(`已高亮显示 ${yearNum} 年的相关历史数据`);
+            }
+        }
+        
+        // 应用筛选条件
+        function applyFilters() {
+            // 获取筛选条件
+            const timeRange = document.getElementById('timeRange').value;
+            const categoryElements = document.getElementById('categoryFilter');
+            const selectedCategories = Array.from(categoryElements.selectedOptions).map(opt => opt.value);
+            const searchTerm = document.getElementById('searchInput').value.trim().toLowerCase();
+            
+            // 构建筛选结果概要
+            let filterSummary = [];
+            if (timeRange !== 'all') filterSummary.push(`时间范围：${timeRange}`);
+            if (selectedCategories.length > 0) filterSummary.push(`数据类型：${selectedCategories.join(', ')}`);
+            if (searchTerm) filterSummary.push(`关键词："${searchTerm}"`);
+            
+            console.log('应用筛选条件：', filterSummary.join(' | '));
+            
+            // 这里可以实现具体的图表筛选逻辑
+            // 目前先重新渲染所有图表，未来可以优化为只更新受影响的部分
+            
+            // 显示筛选提示
+            if (filterSummary.length > 0) {
+                showNotification(`已应用筛选条件：${filterSummary.join('，')}`);
+            }
+        }
+        
+        // 执行搜索
+        function performSearch() {
+            const searchTerm = document.getElementById('searchInput').value.trim();
+            if (!searchTerm) {
+                showNotification('请输入搜索关键词');
+                return;
+            }
+            
+            console.log(`搜索关键词："${searchTerm}"`);
+            
+            // 搜索所有数据类型
+            const results = {
+                dynasties: data.dynasties.filter(d => 
+                    d.name.toLowerCase().includes(searchTerm) || 
+                    d.desc.toLowerCase().includes(searchTerm)
+                ),
+                figures: data.figures.filter(f => 
+                    f.name.toLowerCase().includes(searchTerm) || 
+                    f.title.toLowerCase().includes(searchTerm) ||
+                    f.contribution.toLowerCase().includes(searchTerm)
+                ),
+                events: data.events.filter(e => 
+                    e.name.toLowerCase().includes(searchTerm) || 
+                    e.desc.toLowerCase().includes(searchTerm)
+                ),
+                works: data.works.filter(w => 
+                    w.name.toLowerCase().includes(searchTerm) || 
+                    w.author.toLowerCase().includes(searchTerm) ||
+                    w.desc.toLowerCase().includes(searchTerm)
+                ),
+                technologies: data.technologies.filter(t => 
+                    t.name.toLowerCase().includes(searchTerm) || 
+                    t.desc.toLowerCase().includes(searchTerm)
+                ),
+                anecdotes: data.anecdotes.filter(a => 
+                    a.name.toLowerCase().includes(searchTerm) || 
+                    a.desc.toLowerCase().includes(searchTerm) ||
+                    a.source.toLowerCase().includes(searchTerm) ||
+                    a.related_figures.some(f => f.toLowerCase().includes(searchTerm))
+                ),
+                quotes: data.quotes.filter(q => 
+                    q.quote.toLowerCase().includes(searchTerm) || 
+                    q.author.toLowerCase().includes(searchTerm) ||
+                    q.work.toLowerCase().includes(searchTerm) ||
+                    q.meaning.toLowerCase().includes(searchTerm)
+                )
+            };
+            
+            // 统计结果
+            const totalResults = Object.values(results).reduce((sum, arr) => sum + arr.length, 0);
+            
+            if (totalResults === 0) {
+                showNotification(`未找到包含"${searchTerm}"的内容`);
+            } else {
+                const resultSummary = Object.entries(results)
+                    .filter(([_, arr]) => arr.length > 0)
+                    .map(([type, arr]) => `${type}：${arr.length}个`)
+                    .join('，');
+                    
+                showNotification(`找到 ${totalResults} 个结果（${resultSummary}）`);
+                console.log('搜索结果详情：', results);
+                
+                // 可以在这里实现搜索结果高亮或筛选图表
+                // 目前先更新图表以显示搜索结果
+                applyFilters();
+            }
+        }
+        
+        
+
+    </script>
+</body>
+</html>
